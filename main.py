@@ -14,25 +14,25 @@ The JSON config file must have the structure:
     {
       "listen_port": 5000,
       "listen_address": "0.0.0.0",
-      "destination_port": 6000,
-      "destination_addresses": ["10.0.0.2", "10.0.0.3"]
+      "relay_port": 6000,
+      "relay_addresses": ["10.0.0.2", "10.0.0.3"]
     }
   ]
 }
 
 - listen_port       : UDP port games broadcast/listen on (local LAN side).
 - listen_address    : Local IP to bind to ("0.0.0.0" for all interfaces).
-- destination_port  : Dedicated relay channel between relay instances.
+- relay_port  : Dedicated relay channel between relay instances.
                       MUST differ from listen_port. Every peer must use the
                       same value so their relay sockets line up.
-- destination_addresses : List of WireGuard IPs of your peers.
+- relay_addresses : List of WireGuard IPs of your peers.
 - broadcast_address  : (optional) Local broadcast target for re-broadcasts.
                       Defaults to "255.255.255.255". Use a subnet broadcast on
                       multi-homed hosts to pin output to the LAN interface.
 
 How loop prevention works:
   Local game broadcasts arrive on listen_port and are forwarded (unicast) to
-  each peer's destination_port. Packets from peers arrive on destination_port
+  each peer's relay_port. Packets from peers arrive on relay_port
   and are re-broadcast on the local LAN (listen_port). Direction is determined
   by which socket received the packet, never by inspecting the source IP, so a
   re-broadcast can never be mistaken for a fresh local broadcast and re-sent to
@@ -61,8 +61,8 @@ class BroadcastRelay:
     def __init__(self, cfg: Dict[str, Any]) -> None:
         self.listen_port = cfg["listen_port"]
         self.listen_address = cfg["listen_address"]
-        self.relay_port = cfg["destination_port"]
-        self.destination_addresses = cfg["destination_addresses"]
+        self.relay_port = cfg["relay_port"]
+        self.relay_addresses = cfg["relay_addresses"]
         # Where re-broadcasts are sent locally. Default is the limited broadcast
         # address; set a subnet broadcast (e.g. "192.168.1.255") on multi-homed
         # hosts to pin the re-broadcast to the LAN interface.
@@ -70,7 +70,7 @@ class BroadcastRelay:
 
         if self.relay_port == self.listen_port:
             logging.critical(
-                "destination_port (%s) must differ from listen_port (%s); "
+                "relay_port (%s) must differ from listen_port (%s); "
                 "the relay channel needs its own port.",
                 self.relay_port, self.listen_port
             )
@@ -94,7 +94,7 @@ class BroadcastRelay:
         logging.info(
             "Relay up: local %s:%s  <->  peers %s:%s",
             self.listen_address, self.listen_port,
-            self.destination_addresses, self.relay_port
+            self.relay_addresses, self.relay_port
         )
 
     def _bind(self, address: str, port: int,
@@ -151,7 +151,7 @@ class BroadcastRelay:
             logging.debug("Dropped own re-broadcast echo (len=%d)", len(data))
             return
         logging.info("Local broadcast from %s – forwarding to peers", addr[0])
-        for peer in self.destination_addresses:
+        for peer in self.relay_addresses:
             self.relay_sock.sendto(data, (peer, self.relay_port))
 
     def handle_relay(self) -> None:
@@ -187,18 +187,18 @@ def load_config(path: str) -> List[Dict[str, Any]]:
         logging.critical("'relays' must be a list.")
         sys.exit(1)
 
-    required_keys = {"listen_port", "listen_address", "destination_port", "destination_addresses"}
+    required_keys = {"listen_port", "listen_address", "relay_port", "relay_addresses"}
     for i, entry in enumerate(relays_cfg):
         missing = required_keys - entry.keys()
         if missing:
             logging.critical("Relay entry %d is missing keys: %s", i, missing)
             sys.exit(1)
-        if not isinstance(entry["destination_addresses"], list):
-            logging.critical("Relay entry %d: 'destination_addresses' must be a list.", i)
+        if not isinstance(entry["relay_addresses"], list):
+            logging.critical("Relay entry %d: 'relay_addresses' must be a list.", i)
             sys.exit(1)
-        if entry["destination_port"] == entry["listen_port"]:
+        if entry["relay_port"] == entry["listen_port"]:
             logging.critical(
-                "Relay entry %d: destination_port must differ from listen_port.", i
+                "Relay entry %d: relay_port must differ from listen_port.", i
             )
             sys.exit(1)
     return relays_cfg

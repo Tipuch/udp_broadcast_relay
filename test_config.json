@@ -1,16 +1,10 @@
 {
   "relays": [
     {
-      "listen_port": 5000,
+      "listen_port": 6114,
       "listen_address": "0.0.0.0",
-      "destination_port": 6000,
-      "destination_addresses": ["10.0.0.2", "10.0.0.3"]
-    },
-    {
-      "listen_port": 27015,
-      "listen_address": "0.0.0.0",
-      "destination_port": 37015,
-      "destination_addresses": ["10.0.0.2", "10.0.0.3"]
+      "relay_port": 7114,
+      "relay_addresses": ["100.120.89.209"]
     }
   ]
 }

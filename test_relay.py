@@ -39,8 +39,8 @@ def make_relay(**overrides) -> main.BroadcastRelay:
     cfg = {
         "listen_port": free_port(),
         "listen_address": "127.0.0.1",
-        "destination_port": free_port(),
-        "destination_addresses": ["127.0.0.1"],
+        "relay_port": free_port(),
+        "relay_addresses": ["127.0.0.1"],
         "broadcast_address": "127.0.0.1",
     }
     cfg.update(overrides)
@@ -159,7 +159,7 @@ class ConfigValidationTest(unittest.TestCase):
     def test_valid_config_passes(self):
         cfg = self._load({"relays": [{
             "listen_port": 5000, "listen_address": "0.0.0.0",
-            "destination_port": 6000, "destination_addresses": ["10.0.0.2"],
+            "relay_port": 6000, "relay_addresses": ["10.0.0.2"],
         }]})
         self.assertEqual(len(cfg), 1)
 
@@ -175,18 +175,18 @@ class ConfigValidationTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self._load({"relays": [{"listen_port": 5000}]})
 
-    def test_destination_addresses_not_list_exits(self):
+    def test_relay_addresses_not_list_exits(self):
         with self.assertRaises(SystemExit):
             self._load({"relays": [{
                 "listen_port": 5000, "listen_address": "0.0.0.0",
-                "destination_port": 6000, "destination_addresses": "10.0.0.2",
+                "relay_port": 6000, "relay_addresses": "10.0.0.2",
             }]})
 
     def test_port_collision_exits(self):
         with self.assertRaises(SystemExit):
             self._load({"relays": [{
                 "listen_port": 5000, "listen_address": "0.0.0.0",
-                "destination_port": 5000, "destination_addresses": ["10.0.0.2"],
+                "relay_port": 5000, "relay_addresses": ["10.0.0.2"],
             }]})
 
     def test_missing_file_exits(self):

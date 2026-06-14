@@ -91,7 +91,7 @@ could be grabbed by the game socket instead of the relay, and a re-broadcast
 could be mistaken for a fresh local broadcast and sent back across the tunnel —
 a packet storm.
 
-So the relay keeps a **separate channel** (`destination_port`, e.g. `6000`) for
+So the relay keeps a **separate channel** (`relay_port`, e.g. `6000`) for
 peer-to-peer traffic:
 
 - **listen port (5000)** — the game's port. Local broadcasts in, re-broadcasts out.
@@ -105,7 +105,7 @@ never re-sent across the tunnel.
 ## Configuration
 
 Each machine runs the relay with its **own** config: list every *other* peer's
-WireGuard IP in `destination_addresses`.
+WireGuard IP in `relay_addresses`.
 
 **Player 1 — Linux** (`config.json`):
 
@@ -115,8 +115,8 @@ WireGuard IP in `destination_addresses`.
     {
       "listen_port": 5000,
       "listen_address": "0.0.0.0",
-      "destination_port": 6000,
-      "destination_addresses": ["10.0.0.2"]
+      "relay_port": 6000,
+      "relay_addresses": ["10.0.0.2"]
     }
   ]
 }
@@ -130,8 +130,8 @@ WireGuard IP in `destination_addresses`.
     {
       "listen_port": 5000,
       "listen_address": "0.0.0.0",
-      "destination_port": 6000,
-      "destination_addresses": ["10.0.0.1"]
+      "relay_port": 6000,
+      "relay_addresses": ["10.0.0.1"]
     }
   ]
 }
@@ -141,8 +141,8 @@ WireGuard IP in `destination_addresses`.
 |-------|---------|
 | `listen_port` | UDP port the game broadcasts/listens on. |
 | `listen_address` | Local bind address; `0.0.0.0` = all interfaces. |
-| `destination_port` | Relay-to-relay channel. **Must differ from `listen_port`** and match across peers. |
-| `destination_addresses` | WireGuard IPs of the *other* peers. |
+| `relay_port` | Relay-to-relay channel. **Must differ from `listen_port`** and match across peers. |
+| `relay_addresses` | WireGuard IPs of the *other* peers. |
 | `broadcast_address` | *(optional)* Local re-broadcast target. Default `255.255.255.255`; set a subnet broadcast (e.g. `192.168.1.255`) on multi-homed hosts. |
 
 Multiple games at once: add more entries to `relays` (each with its own port pair).
